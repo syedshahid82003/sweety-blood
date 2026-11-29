@@ -23,7 +23,7 @@ A full-stack app for logging blood glucose readings, generating reports, and man
   services/             authService.js, readingService.js, reportService.js
   middleware/           auth.js (JWT), error.js
   db/                   pool.js, schema.sql, seed.js
-  tests/                validation.test.js, reports.test.js, isolation.test.js, pagination.test.js
+  tests/                validation.test.js, reports.test.js, isolation.test.js, pagination.test.js, edit.test.js
 /client
   src/
     pages/              Login.jsx, Register.jsx, Readings.jsx, Reports.jsx
@@ -60,7 +60,7 @@ cp server/.env.example server/.env
 ```bash
 cd server
 npm install
-node db/seed.js       # creates tables and inserts demo data
+node db/seed.js       # applies schema.sql then inserts demo data (seed.js runs the schema itself)
 npm run dev           # starts on http://localhost:5000
 ```
 
@@ -83,7 +83,7 @@ cd server
 npm test
 ```
 
-Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data.
+Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data. The test setup (`tests/setup.js`) applies `schema.sql` automatically, so no manual schema step is needed for the test DB — just create it as shown above. There are 25 tests across 5 suites.
 
 ---
 
@@ -104,6 +104,8 @@ The schema is auto-applied on first container start via `docker-entrypoint-initd
 ```bash
 docker-compose exec server node db/seed.js
 ```
+
+Note: docker-compose was not tested on my machine.
 
 ---
 
@@ -126,7 +128,7 @@ docker-compose exec server node db/seed.js
 
 ### Assumptions
 
-- Dates are stored and compared in UTC on the server to avoid timezone bugs. The form's default date uses the user's local date (so it's never off by a day for timezones ahead of UTC, e.g. IST). The server's future-date check compares at UTC midnight, which allows a one-day tolerance in those timezones — a reading dated "tomorrow" local time is still accepted if it's already that UTC date.
+- The server's future-date check compares against the UTC date and allows up to one day ahead, so users in timezones ahead of UTC (like IST) are not rejected just after local midnight, when their local "today" is still "tomorrow" in UTC. Dates two or more days ahead are rejected. This is a simple workaround; with more time I would send the user's local date or timezone from the client and validate against that.
 - pg is configured (`types.setTypeParser(1082, ...)`) to return `DATE` columns as plain `YYYY-MM-DD` strings rather than JS Date objects, which prevents a full ISO timestamp (`2026-11-28T00:00:00.000Z`) being sent back on edit and failing the date format check.
 - "Month-to-date" means from the 1st of the same calendar month as the selected date, up to and including the selected date.
 - "Monthly" means the full previous calendar month. January's previous month is December of the prior year.
@@ -134,6 +136,8 @@ docker-compose exec server node db/seed.js
 - The edit operation excludes the row being edited from the max-4-per-day and duplicate-slot checks, so a user can edit a reading's value or date without being blocked by their own existing entry.
 - Postgres error `23505` (unique violation) is mapped to the same user-facing duplicate-slot message as the app-level check, acting as a safety net for concurrent inserts.
 - The seed script is idempotent: running it again upserts the demo user and re-fills readings.
+- The demo user has readings for the last 35 days. To try adding readings, register a new user or pick a date older than 35 days ago.
+- The duplicate-slot message follows the assignment's exact template: "You already have a {slot} reading for this date." This produces "a Morning (fasting)" rather than "an After breakfast". With more time I would pick a/an based on the slot name.
 
 ### What I'd improve with more time
 
