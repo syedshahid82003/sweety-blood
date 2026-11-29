@@ -83,7 +83,7 @@ cd server
 npm test
 ```
 
-Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data. The test setup (`tests/setup.js`) applies `schema.sql` automatically, so no manual schema step is needed for the test DB — just create it as shown above. There are 26 tests across 5 suites.
+Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data. The test setup (`tests/setup.js`) applies `schema.sql` automatically, so no manual schema step is needed for the test DB — just create it as shown above. There are 25 tests across 5 suites.
 
 ---
 
@@ -129,7 +129,7 @@ Note: docker-compose was not tested on my machine.
 
 ### Assumptions
 
-- The server's future-date check compares against the UTC date and allows up to one day ahead, so users in timezones ahead of UTC (like IST) are not rejected just after local midnight, when their local "today" is still "tomorrow" in UTC. Dates two or more days ahead are rejected. This is a simple workaround; with more time I would send the user's local date or timezone from the client and validate against that.
+- The future-date check compares against the server's UTC date. For a few hours after local midnight in timezones ahead of UTC (like IST, roughly 12:00 AM to 5:30 AM), today's local date can be rejected as a future date. With more time I would send the user's local date or timezone from the client and validate against that.
 - pg is configured (`types.setTypeParser(1082, ...)`) to return `DATE` columns as plain `YYYY-MM-DD` strings rather than JS Date objects, which prevents a full ISO timestamp (`2026-11-28T00:00:00.000Z`) being sent back on edit and failing the date format check.
 - "Month-to-date" means from the 1st of the same calendar month as the selected date, up to and including the selected date.
 - "Monthly" means the full previous calendar month. January's previous month is December of the prior year.
@@ -138,7 +138,7 @@ Note: docker-compose was not tested on my machine.
 - Postgres error `23505` (unique violation) is mapped to the same user-facing duplicate-slot message as the app-level check, acting as a safety net for concurrent inserts.
 - The seed script is idempotent: running it again upserts the demo user and re-fills readings.
 - The demo user has readings for the last 35 days. To try adding readings, register a new user or pick a date older than 35 days ago.
-- The month chart (`/api/reports/chart`) returns one `{date, avg}` row per day from the 1st of the month to the selected date. The two dashed reference lines on the chart mark 70 mg/dl (lower normal) and 140 mg/dl (upper normal). Recharts may log a defaultProps warning in the browser console; this is a known issue in Recharts 2.x with React 18 and does not affect functionality.
+- The month chart (`/api/reports/chart`) returns one `{date, avg}` row per day from the 1st of the month to the selected date. The two dashed reference lines on the chart mark 70 mg/dl and 140 mg/dl, a common reference range used as a visual guide only — not medical advice. Recharts may log a defaultProps warning in the browser console; this is a known issue in Recharts 2.x with React 18 and does not affect functionality.
 - The duplicate-slot message picks "a" or "an" from the slot name, so it reads "an After lunch reading" as in the assignment.
 
 ### What I'd improve with more time
