@@ -7,7 +7,7 @@ A full-stack app for logging blood glucose readings, generating reports, and man
 ## Stack
 
 - **Backend**: Node.js + Express, PostgreSQL (pg, no ORM), bcrypt, JWT
-- **Frontend**: React (Vite), React Router, plain CSS
+- **Frontend**: React (Vite), React Router, Recharts, plain CSS
 - **Tests**: Jest + Supertest
 - **Docker**: docker-compose with PostgreSQL, server, and client containers
 
@@ -83,7 +83,7 @@ cd server
 npm test
 ```
 
-Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data. The test setup (`tests/setup.js`) applies `schema.sql` automatically, so no manual schema step is needed for the test DB — just create it as shown above. There are 25 tests across 5 suites.
+Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data. The test setup (`tests/setup.js`) applies `schema.sql` automatically, so no manual schema step is needed for the test DB — just create it as shown above. There are 26 tests across 5 suites.
 
 ---
 
@@ -121,6 +121,7 @@ Note: docker-compose was not tested on my machine.
 | PUT | /api/readings/:id | JWT | Update |
 | DELETE | /api/readings/:id | JWT | Delete |
 | GET | /api/reports?date=YYYY-MM-DD | JWT | Daily, month-to-date, monthly stats |
+| GET | /api/reports/chart?date=YYYY-MM-DD | JWT | Daily averages for the month (line chart data) |
 
 ---
 
@@ -137,12 +138,12 @@ Note: docker-compose was not tested on my machine.
 - Postgres error `23505` (unique violation) is mapped to the same user-facing duplicate-slot message as the app-level check, acting as a safety net for concurrent inserts.
 - The seed script is idempotent: running it again upserts the demo user and re-fills readings.
 - The demo user has readings for the last 35 days. To try adding readings, register a new user or pick a date older than 35 days ago.
-- The duplicate-slot message follows the assignment's exact template: "You already have a {slot} reading for this date." This produces "a Morning (fasting)" rather than "an After breakfast". With more time I would pick a/an based on the slot name.
+- The month chart (`/api/reports/chart`) returns one `{date, avg}` row per day from the 1st of the month to the selected date. The two dashed reference lines on the chart mark 70 mg/dl (lower normal) and 140 mg/dl (upper normal). Recharts may log a defaultProps warning in the browser console; this is a known issue in Recharts 2.x with React 18 and does not affect functionality.
+- The duplicate-slot message picks "a" or "an" from the slot name, so it reads "an After lunch reading" as in the assignment.
 
 ### What I'd improve with more time
 
 - Refresh-token flow so JWTs don't expire mid-session without warning.
-- Chart/graph view of glucose trends over time (a sparkline per day).
 - Export to CSV or PDF for sharing with a doctor.
 - Input debouncing and optimistic UI updates on the readings page.
 - End-to-end tests with Playwright covering the full auth + CRUD flow.
