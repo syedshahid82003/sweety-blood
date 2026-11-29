@@ -3,16 +3,28 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import ReadingForm from "../components/ReadingForm";
 
+// color class for the value badge: green 70-140, amber 141-180, red otherwise
+function valueBadgeClass(v) {
+  if (v >= 70 && v <= 140) return "value-badge value-ok";
+  if (v <= 180) return "value-badge value-warn";
+  return "value-badge value-high";
+}
+
+function formatDate(str) {
+  if (!str) return "";
+  const [y, m, d] = str.slice(0, 10).split("-");
+  return new Date(Number(y), Number(m) - 1, Number(d))
+    .toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 export default function Readings() {
   const [data, setData] = useState({ rows: [], total: 0, totalPages: 1, page: 1 });
-  const [editing, setEditing] = useState(null); // null = add mode, object = edit mode
+  const [editing, setEditing] = useState(null);
   const [formError, setFormError] = useState("");
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    load(page);
-  }, [page]);
+  useEffect(() => { load(page); }, [page]);
 
   async function load(p) {
     try {
@@ -42,7 +54,6 @@ export default function Readings() {
     if (!confirm("Delete this reading?")) return;
     try {
       await api.delete(`/readings/${id}`);
-      // if we just deleted the last item on a later page, go back
       const newPage = data.rows.length === 1 && page > 1 ? page - 1 : page;
       setPage(newPage);
       load(newPage);
@@ -55,20 +66,19 @@ export default function Readings() {
     setFormError("");
     setEditing({
       id: row.id,
-      date: row.reading_date,
+      date: row.reading_date ? row.reading_date.slice(0, 10) : "",
       slot: row.slot,
       value: row.value,
     });
   }
 
-  function formatDate(str) {
-    // str is YYYY-MM-DD from the DB
-    return str ? str.slice(0, 10) : "";
-  }
-
   return (
-    <div>
-      <h2>Readings</h2>
+    <div className="container">
+      <div className="page-head">
+        <h2>{editing?.id ? "Edit reading" : "Readings"}</h2>
+        <p>{editing?.id ? "Update the values below, then click Update." : "Log a new blood glucose reading."}</p>
+      </div>
+
       <ReadingForm
         initial={editing}
         onSave={save}
@@ -85,16 +95,16 @@ export default function Readings() {
               <tr>
                 <th>Date</th>
                 <th>Slot</th>
-                <th>Value (mg/dl)</th>
+                <th>Value</th>
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {data.rows.map((r) => (
                 <tr key={r.id} className={editing?.id === r.id ? "editing-row" : ""}>
-                  <td>{formatDate(r.reading_date)}</td>
-                  <td>{r.slot}</td>
-                  <td>{r.value}</td>
+                  <td className="date-cell">{formatDate(r.reading_date)}</td>
+                  <td className="slot-cell">{r.slot}</td>
+                  <td><span className={valueBadgeClass(r.value)}>{r.value} mg/dl</span></td>
                   <td className="actions">
                     <button className="btn btn-sm" onClick={() => startEdit(r)}>Edit</button>
                     <button className="btn btn-sm btn-danger" onClick={() => del(r.id)}>Delete</button>
@@ -103,23 +113,18 @@ export default function Readings() {
               ))}
             </tbody>
           </table>
-          <div className="pagination">
-            <button
-              className="btn btn-sm"
-              disabled={page === 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Prev
-            </button>
-            <span>Page {data.page} of {data.totalPages} ({data.total} total)</span>
-            <button
-              className="btn btn-sm"
-              disabled={page >= data.totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
+
+          {data.totalPages > 1 && (
+            <div className="pagination">
+              <button className="btn btn-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>
+                &larr; Prev
+              </button>
+              <span>Page {data.page} of {data.totalPages} &middot; {data.total} readings</span>
+              <button className="btn btn-sm" disabled={page >= data.totalPages} onClick={() => setPage(page + 1)}>
+                Next &rarr;
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

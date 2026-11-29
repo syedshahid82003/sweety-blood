@@ -17,7 +17,11 @@ export default function Nav() {
 
   return (
     <nav className="navbar">
-      <span className="brand">Sweety</span>
+      <Link className="brand" to={token ? "/readings" : "/login"}>
+        <span className="brand-mark">S</span>
+        <span className="brand-name">Swee<b>ty</b></span>
+      </Link>
+
       {token ? (
         <div className="nav-links">
           <Link className={"nav-link" + on("/readings")} to="/readings">Readings</Link>

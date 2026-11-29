@@ -14,7 +14,7 @@ export default function App() {
   return (
     <>
       <Nav />
-      <main className="container">
+      <main>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

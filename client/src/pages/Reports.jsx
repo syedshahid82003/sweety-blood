@@ -9,24 +9,41 @@ function todayISO() {
   return `${y}-${m}-${d}`;
 }
 
-function StatsBlock({ label, data }) {
-  if (!data) {
-    return (
-      <div className="report-card">
-        <h3>{label}</h3>
-        <p className="empty">No readings for this period.</p>
-      </div>
-    );
-  }
+function valueBadgeClass(v) {
+  if (!v) return "";
+  if (v >= 70 && v <= 140) return "value-badge value-ok";
+  if (v <= 180) return "value-badge value-warn";
+  return "value-badge value-high";
+}
+
+function StatsCard({ tag, label, data }) {
   return (
     <div className="report-card">
+      <span className="card-tag">{tag}</span>
       <h3>{label}</h3>
-      <ul className="stats">
-        <li>Highest: <strong>{data.highest}</strong></li>
-        <li>Lowest: <strong>{data.lowest}</strong></li>
-        <li>Average: <strong>{data.avg}</strong></li>
-        <li>Count: <strong>{data.count}</strong></li>
-      </ul>
+      {!data ? (
+        <p className="empty">No readings for this period.</p>
+      ) : (
+        <>
+          <div className="big-avg">
+            {data.avg}<small> mg/dl</small>
+          </div>
+          <div className="stat-row">
+            <div className="stat-cell">
+              <div className="label">Highest</div>
+              <div className="num">{data.highest}</div>
+            </div>
+            <div className="stat-cell">
+              <div className="label">Lowest</div>
+              <div className="num">{data.lowest}</div>
+            </div>
+            <div className="stat-cell">
+              <div className="label">Readings</div>
+              <div className="num">{data.count}</div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -35,82 +52,95 @@ export default function Reports() {
   const [date, setDate] = useState(todayISO());
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function load() {
     setError("");
+    setLoading(true);
     setReport(null);
     try {
       const data = await api.get(`/reports?date=${date}`);
       setReport(data);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   }
 
-  const prevMonthLabel = (() => {
-    const d = new Date(date + "T00:00:00Z");
-    const y = d.getUTCFullYear();
-    const m = d.getUTCMonth();
-    const prevYear = m === 0 ? y - 1 : y;
-    const prevMonth = m === 0 ? 12 : m;
-    return new Date(Date.UTC(prevYear, prevMonth - 1, 1))
-      .toLocaleString("default", { month: "long", year: "numeric", timeZone: "UTC" });
-  })();
-
-  const monthLabel = (() => {
-    return new Date(date + "T00:00:00Z")
-      .toLocaleString("default", { month: "long", year: "numeric", timeZone: "UTC" });
-  })();
+  // human-readable labels
+  const d = new Date(date + "T00:00:00Z");
+  const y = d.getUTCFullYear();
+  const mo = d.getUTCMonth();
+  const monthLabel = d.toLocaleString("default", { month: "long", year: "numeric", timeZone: "UTC" });
+  const prevMonthLabel = new Date(Date.UTC(mo === 0 ? y - 1 : y, mo === 0 ? 11 : mo - 1, 1))
+    .toLocaleString("default", { month: "long", year: "numeric", timeZone: "UTC" });
+  const dailyLabel = new Date(date + "T00:00:00Z")
+    .toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
   return (
-    <div>
-      <h2>Reports</h2>
+    <div className="container">
+      <div className="page-head">
+        <h2>Reports</h2>
+        <p>Select a date to view your glucose statistics.</p>
+      </div>
+
       <div className="report-controls">
-        <label>Select date</label>
-        <input
-          type="date"
-          value={date}
-          max={todayISO()}
-          onChange={(e) => setDate(e.target.value)}
-        />
-        <button className="btn btn-primary" onClick={load}>Load</button>
+        <label>Date</label>
+        <input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} />
+        <button className="btn btn-primary" onClick={load} disabled={loading}>
+          {loading ? "Loading..." : "Generate report"}
+        </button>
       </div>
 
       {error && <p className="error">{error}</p>}
 
       {report && (
         <div className="report-grid">
-          <div className="report-card">
-            <h3>Daily - {date}</h3>
-            {report.daily && report.daily.count !== undefined ? (
+          {/* daily card: wider, includes slot table */}
+          <div className="report-card daily">
+            <span className="card-tag">Daily</span>
+            <h3>{dailyLabel}</h3>
+            {!report.daily ? (
+              <p className="empty">No readings for this date.</p>
+            ) : (
               <>
-                <ul className="stats">
-                  <li>Highest: <strong>{report.daily.highest}</strong></li>
-                  <li>Lowest: <strong>{report.daily.lowest}</strong></li>
-                  <li>Average: <strong>{report.daily.avg}</strong></li>
-                  <li>Count: <strong>{report.daily.count}</strong></li>
-                </ul>
+                <div className="big-avg">
+                  {report.daily.avg}<small> mg/dl</small>
+                </div>
+                <div className="stat-row">
+                  <div className="stat-cell">
+                    <div className="label">Highest</div>
+                    <div className="num">{report.daily.highest}</div>
+                  </div>
+                  <div className="stat-cell">
+                    <div className="label">Lowest</div>
+                    <div className="num">{report.daily.lowest}</div>
+                  </div>
+                  <div className="stat-cell">
+                    <div className="label">Readings</div>
+                    <div className="num">{report.daily.count}</div>
+                  </div>
+                </div>
                 <table className="table">
                   <thead>
-                    <tr><th>Slot</th><th>Value (mg/dl)</th></tr>
+                    <tr><th>Slot</th><th>Value</th></tr>
                   </thead>
                   <tbody>
                     {report.daily.readings.map((r) => (
                       <tr key={r.slot}>
                         <td>{r.slot}</td>
-                        <td>{r.value}</td>
+                        <td><span className={valueBadgeClass(r.value)}>{r.value} mg/dl</span></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </>
-            ) : (
-              <p className="empty">No readings for this date.</p>
             )}
           </div>
 
-          <StatsBlock label={`Month-to-date - ${monthLabel}`} data={report.monthToDate} />
-          <StatsBlock label={`Monthly - ${prevMonthLabel}`} data={report.monthly} />
+          <StatsCard tag="Month-to-date" label={monthLabel} data={report.monthToDate} />
+          <StatsCard tag="Monthly" label={prevMonthLabel} data={report.monthly} />
         </div>
       )}
     </div>

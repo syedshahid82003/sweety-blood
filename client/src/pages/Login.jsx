@@ -25,17 +25,21 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-box">
-      <h2>Login</h2>
-      {error && <p className="error">{error}</p>}
-      <form onSubmit={submit}>
-        <label>Email</label>
-        <input name="email" type="email" value={form.email} onChange={change} required />
-        <label>Password</label>
-        <input name="password" type="password" value={form.password} onChange={change} required />
-        <button className="btn btn-primary" type="submit">Login</button>
-      </form>
-      <p>No account? <Link to="/register">Register</Link></p>
+    <div className="auth-wrap">
+      <div className="auth-box">
+        <div className="auth-logo">S</div>
+        <h2>Welcome back</h2>
+        <p className="auth-sub">Sign in to your Sweety account</p>
+        {error && <p className="error">{error}</p>}
+        <form onSubmit={submit}>
+          <label>Email</label>
+          <input name="email" type="email" value={form.email} onChange={change} required autoFocus />
+          <label>Password</label>
+          <input name="password" type="password" value={form.password} onChange={change} required />
+          <button className="btn btn-primary" type="submit">Sign in</button>
+        </form>
+        <p className="switch">No account? <Link to="/register">Create one</Link></p>
+      </div>
     </div>
   );
 }

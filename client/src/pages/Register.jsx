@@ -23,19 +23,23 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-box">
-      <h2>Create account</h2>
-      {error && <p className="error">{error}</p>}
-      <form onSubmit={submit}>
-        <label>Name</label>
-        <input name="name" value={form.name} onChange={change} required />
-        <label>Email</label>
-        <input name="email" type="email" value={form.email} onChange={change} required />
-        <label>Password</label>
-        <input name="password" type="password" value={form.password} onChange={change} required minLength={6} />
-        <button className="btn btn-primary" type="submit">Register</button>
-      </form>
-      <p>Already have an account? <Link to="/login">Login</Link></p>
+    <div className="auth-wrap">
+      <div className="auth-box">
+        <div className="auth-logo">S</div>
+        <h2>Create account</h2>
+        <p className="auth-sub">Track your glucose, your way</p>
+        {error && <p className="error">{error}</p>}
+        <form onSubmit={submit}>
+          <label>Name</label>
+          <input name="name" value={form.name} onChange={change} required autoFocus />
+          <label>Email</label>
+          <input name="email" type="email" value={form.email} onChange={change} required />
+          <label>Password</label>
+          <input name="password" type="password" value={form.password} onChange={change} required minLength={6} />
+          <button className="btn btn-primary" type="submit">Create account</button>
+        </form>
+        <p className="switch">Already have an account? <Link to="/login">Sign in</Link></p>
+      </div>
     </div>
   );
 }
