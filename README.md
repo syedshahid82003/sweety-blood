@@ -126,7 +126,8 @@ docker-compose exec server node db/seed.js
 
 ### Assumptions
 
-- Dates are stored and compared in UTC to avoid timezone bugs. The frontend uses `Date.UTC` to build today's ISO string when populating the default date.
+- Dates are stored and compared in UTC on the server to avoid timezone bugs. The form's default date uses the user's local date (so it's never off by a day for timezones ahead of UTC, e.g. IST). The server's future-date check compares at UTC midnight, which allows a one-day tolerance in those timezones — a reading dated "tomorrow" local time is still accepted if it's already that UTC date.
+- pg is configured (`types.setTypeParser(1082, ...)`) to return `DATE` columns as plain `YYYY-MM-DD` strings rather than JS Date objects, which prevents a full ISO timestamp (`2026-11-28T00:00:00.000Z`) being sent back on edit and failing the date format check.
 - "Month-to-date" means from the 1st of the same calendar month as the selected date, up to and including the selected date.
 - "Monthly" means the full previous calendar month. January's previous month is December of the prior year.
 - Readings are limited to 4 per day (one per slot). The uniqueness constraint is enforced at both the app layer and the DB (`UNIQUE(user_id, reading_date, slot)`).
