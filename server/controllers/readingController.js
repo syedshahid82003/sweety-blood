@@ -26,7 +26,8 @@ async function create(req, res, next) {
   } catch (err) {
     if (err.code === "23505") {
       const slot = req.body.slot || "that slot";
-      return res.status(400).json({ error: `You already have a ${slot} reading for this date.` });
+      const article = /^[aeiou]/i.test(slot) ? "an" : "a";
+      return res.status(400).json({ error: `You already have ${article} ${slot} reading for this date.` });
     }
     next(err);
   }
@@ -62,7 +63,8 @@ async function update(req, res, next) {
   } catch (err) {
     if (err.code === "23505") {
       const slot = req.body.slot || "that slot";
-      return res.status(400).json({ error: `You already have a ${slot} reading for this date.` });
+      const article = /^[aeiou]/i.test(slot) ? "an" : "a";
+      return res.status(400).json({ error: `You already have ${article} ${slot} reading for this date.` });
     }
     next(err);
   }

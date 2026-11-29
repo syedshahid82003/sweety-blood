@@ -73,7 +73,7 @@ it("rejects duplicate slot same day", async () => {
   await addReading(token, { date, slot: "After lunch", value: 120 });
   const res = await addReading(token, { date, slot: "After lunch", value: 130 });
   expect(res.status).toBe(400);
-  expect(res.body.error).toBe("You already have a After lunch reading for this date.");
+  expect(res.body.error).toBe("You already have an After lunch reading for this date.");
 });
 
 it("accepts a valid reading", async () => {

@@ -49,7 +49,8 @@ async function checkDayRules(userId, date, slot, excludeId) {
   }
   const dup = others.find((r) => r.slot === slot);
   if (dup) {
-    return `You already have a ${slot} reading for this date.`;
+    const article = /^[aeiou]/i.test(slot) ? "an" : "a";
+    return `You already have ${article} ${slot} reading for this date.`;
   }
   return null;
 }
