@@ -1,4 +1,4 @@
-const { dailyReport, monthToDateReport, monthlyReport } = require("../services/reportService");
+const { dailyReport, monthToDateReport, monthlyReport, chartData } = require("../services/reportService");
 
 async function reports(req, res, next) {
   try {
@@ -17,4 +17,17 @@ async function reports(req, res, next) {
   }
 }
 
-module.exports = { reports };
+async function chart(req, res, next) {
+  try {
+    const { date } = req.query;
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ error: "date query param required (YYYY-MM-DD)." });
+    }
+    const rows = await chartData(req.userId, date);
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { reports, chart };

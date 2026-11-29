@@ -439,6 +439,24 @@ h3 { font-size: 0.95rem; font-weight: 700; margin-bottom: 14px; }
 
 .report-card .empty { border: none; background: none; padding: 24px 0; }
 
+/* ---------- month chart ---------- */
+
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 22px 14px;
+  margin-top: 18px;
+  box-shadow: var(--shadow);
+}
+
+.chart-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 10px;
+  text-align: center;
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 860px) {

@@ -63,4 +63,18 @@ async function monthlyReport(userId, date) {
   return { ...s, from, to };
 }
 
-module.exports = { dailyReport, monthToDateReport, monthlyReport };
+// one row per day {date, avg} from 1st of month to date, for the line chart
+async function chartData(userId, date) {
+  const from = date.slice(0, 7) + "-01";
+  const { rows } = await pool.query(
+    `SELECT reading_date AS date, ROUND(AVG(value)::numeric, 1)::float AS avg
+     FROM readings
+     WHERE user_id = $1 AND reading_date BETWEEN $2 AND $3
+     GROUP BY reading_date
+     ORDER BY reading_date`,
+    [userId, from, date]
+  );
+  return rows;
+}
+
+module.exports = { dailyReport, monthToDateReport, monthlyReport, chartData };

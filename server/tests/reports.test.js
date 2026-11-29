@@ -90,3 +90,27 @@ it("empty ranges return null, not a crash", async () => {
   expect(res.body.monthToDate).toBeNull();
   expect(res.body.daily).toBeNull();
 });
+
+it("chart endpoint returns one row per day with avg", async () => {
+  const { token } = await fresh();
+  const today = daysAgo(0);
+  // add two readings on the same day and one on a different day this month
+  await addReading(token, { date: today, slot: "Morning (fasting)", value: 80 });
+  await addReading(token, { date: today, slot: "After breakfast", value: 120 });
+  const yesterday = daysAgo(1);
+  // only add if yesterday is in same month
+  if (yesterday >= firstOfMonth(today)) {
+    await addReading(token, { date: yesterday, slot: "Morning (fasting)", value: 100 });
+  }
+
+  const res = await request(app)
+    .get(`/api/reports/chart?date=${today}`)
+    .set("Authorization", `Bearer ${token}`);
+
+  expect(res.status).toBe(200);
+  expect(Array.isArray(res.body)).toBe(true);
+
+  const todayRow = res.body.find((r) => r.date === today);
+  expect(todayRow).toBeDefined();
+  expect(todayRow.avg).toBe(100); // (80+120)/2
+});
