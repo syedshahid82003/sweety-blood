@@ -1,0 +1,127 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api/client";
+import ReadingForm from "../components/ReadingForm";
+
+export default function Readings() {
+  const [data, setData] = useState({ rows: [], total: 0, totalPages: 1, page: 1 });
+  const [editing, setEditing] = useState(null); // null = add mode, object = edit mode
+  const [formError, setFormError] = useState("");
+  const [page, setPage] = useState(1);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    load(page);
+  }, [page]);
+
+  async function load(p) {
+    try {
+      const result = await api.get(`/readings?page=${p}&limit=20`);
+      setData(result);
+    } catch (err) {
+      if (err.message.includes("token")) navigate("/login");
+    }
+  }
+
+  async function save(form) {
+    setFormError("");
+    try {
+      if (editing?.id) {
+        await api.put(`/readings/${editing.id}`, form);
+      } else {
+        await api.post("/readings", form);
+      }
+      setEditing(null);
+      load(page);
+    } catch (err) {
+      setFormError(err.message);
+    }
+  }
+
+  async function del(id) {
+    if (!confirm("Delete this reading?")) return;
+    try {
+      await api.delete(`/readings/${id}`);
+      // if we just deleted the last item on a later page, go back
+      const newPage = data.rows.length === 1 && page > 1 ? page - 1 : page;
+      setPage(newPage);
+      load(newPage);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function startEdit(row) {
+    setFormError("");
+    setEditing({
+      id: row.id,
+      date: row.reading_date,
+      slot: row.slot,
+      value: row.value,
+    });
+  }
+
+  function formatDate(str) {
+    // str is YYYY-MM-DD from the DB
+    return str ? str.slice(0, 10) : "";
+  }
+
+  return (
+    <div>
+      <h2>Readings</h2>
+      <ReadingForm
+        initial={editing}
+        onSave={save}
+        onCancel={editing?.id ? () => { setEditing(null); setFormError(""); } : null}
+        error={formError}
+      />
+
+      {data.rows.length === 0 ? (
+        <p className="empty">No readings yet. Add your first one above.</p>
+      ) : (
+        <>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Slot</th>
+                <th>Value (mg/dl)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.rows.map((r) => (
+                <tr key={r.id} className={editing?.id === r.id ? "editing-row" : ""}>
+                  <td>{formatDate(r.reading_date)}</td>
+                  <td>{r.slot}</td>
+                  <td>{r.value}</td>
+                  <td className="actions">
+                    <button className="btn btn-sm" onClick={() => startEdit(r)}>Edit</button>
+                    <button className="btn btn-sm btn-danger" onClick={() => del(r.id)}>Delete</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="pagination">
+            <button
+              className="btn btn-sm"
+              disabled={page === 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Prev
+            </button>
+            <span>Page {data.page} of {data.totalPages} ({data.total} total)</span>
+            <button
+              className="btn btn-sm"
+              disabled={page >= data.totalPages}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
