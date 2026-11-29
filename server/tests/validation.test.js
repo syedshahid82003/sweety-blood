@@ -41,9 +41,15 @@ it("rejects a decimal value", async () => {
   expect(res.body.error).toBe("Value must be between 40 and 600 mg/dl.");
 });
 
-it("rejects a future date", async () => {
-  const future = daysAgo(-1); // tomorrow
-  const res = await addReading(token, { date: future, slot, value: 100 });
+it("accepts tomorrow's UTC date (one-day tolerance for timezones ahead of UTC)", async () => {
+  const tomorrow = daysAgo(-1);
+  const res = await addReading(token, { date: tomorrow, slot: "After lunch", value: 100 });
+  expect(res.status).toBe(201);
+});
+
+it("rejects a date two days in the future", async () => {
+  const dayAfterTomorrow = daysAgo(-2);
+  const res = await addReading(token, { date: dayAfterTomorrow, slot: "After dinner", value: 100 });
   expect(res.status).toBe(400);
   expect(res.body.error).toBe("Date cannot be in the future.");
 });
