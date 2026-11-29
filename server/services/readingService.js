@@ -9,7 +9,10 @@ function utcToday() {
 
 function isFutureDate(dateStr) {
   const d = new Date(dateStr + "T00:00:00Z");
-  return d.getTime() > utcToday().getTime();
+  // allow one day ahead: in timezones ahead of UTC (e.g. IST), local "today"
+  // is still UTC "tomorrow" right after local midnight
+  const tomorrow = utcToday().getTime() + 86400000;
+  return d.getTime() > tomorrow;
 }
 
 // validate value/date/slot and return error string or null
