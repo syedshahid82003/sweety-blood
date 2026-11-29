@@ -4,22 +4,31 @@ const SLOTS = ["Morning (fasting)", "After breakfast", "After lunch", "After din
 
 function todayISO() {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-    .toISOString()
-    .slice(0, 10);
+  // use local date so the default isn't off by a day in timezones ahead of UTC
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function buildForm(initial) {
+  const base = { date: todayISO(), slot: SLOTS[0], value: "" };
+  if (!initial) return base;
+  return {
+    ...base,
+    ...initial,
+    // DB may return a full timestamp; date input needs exactly YYYY-MM-DD
+    date: initial.date ? initial.date.slice(0, 10) : base.date,
+  };
 }
 
 export default function ReadingForm({ initial, onSave, onCancel, error }) {
-  const [form, setForm] = useState({
-    date: todayISO(),
-    slot: SLOTS[0],
-    value: "",
-    ...initial,
-  });
+  const [form, setForm] = useState(buildForm(initial));
 
+  // re-populate when switching rows; use id="new" for add mode so null->null doesn't re-trigger
   useEffect(() => {
-    if (initial) setForm({ date: todayISO(), slot: SLOTS[0], value: "", ...initial });
-  }, [initial?.id]);
+    setForm(buildForm(initial));
+  }, [initial?.id ?? "new"]);
 
   function change(e) {
     setForm({ ...form, [e.target.name]: e.target.value });

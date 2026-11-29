@@ -3,13 +3,14 @@ import { api } from "../api/client";
 
 function todayISO() {
   const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
-    .toISOString()
-    .slice(0, 10);
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function StatsBlock({ label, data }) {
-  if (!data || data.count === undefined) {
+  if (!data) {
     return (
       <div className="report-card">
         <h3>{label}</h3>
