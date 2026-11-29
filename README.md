@@ -1,0 +1,145 @@
+# Sweety - Blood Glucose Tracker
+
+A full-stack app for logging blood glucose readings, generating reports, and managing daily health data.
+
+---
+
+## Stack
+
+- **Backend**: Node.js + Express, PostgreSQL (pg, no ORM), bcrypt, JWT
+- **Frontend**: React (Vite), React Router, plain CSS
+- **Tests**: Jest + Supertest
+- **Docker**: docker-compose with PostgreSQL, server, and client containers
+
+---
+
+## Project structure
+
+```
+/server
+  index.js              entry point
+  routes/               auth.js, readings.js, reports.js
+  controllers/          authController.js, readingController.js, reportController.js
+  services/             authService.js, readingService.js, reportService.js
+  middleware/           auth.js (JWT), error.js
+  db/                   pool.js, schema.sql, seed.js
+  tests/                validation.test.js, reports.test.js, isolation.test.js, pagination.test.js
+/client
+  src/
+    pages/              Login.jsx, Register.jsx, Readings.jsx, Reports.jsx
+    components/         Nav.jsx, ReadingForm.jsx
+    api/                client.js
+    index.css
+```
+
+---
+
+## Install and run (local)
+
+### Prerequisites
+
+- Node.js 20+
+- PostgreSQL 14+ running locally
+
+### 1. Create databases
+
+```sql
+CREATE DATABASE sweety;
+CREATE DATABASE sweety_test;
+```
+
+### 2. Configure environment
+
+```bash
+cp server/.env.example server/.env
+# edit server/.env and set DATABASE_URL, TEST_DATABASE_URL, JWT_SECRET
+```
+
+### 3. Install and start the server
+
+```bash
+cd server
+npm install
+node db/seed.js       # creates tables and inserts demo data
+npm run dev           # starts on http://localhost:5000
+```
+
+Demo credentials: `demo@sweety.app` / `demo1234`
+
+### 4. Install and start the client
+
+```bash
+cd client
+npm install
+npm run dev           # starts on http://localhost:3000
+```
+
+The Vite dev server proxies `/api` to `http://localhost:5000`.
+
+### 5. Run tests
+
+```bash
+cd server
+npm test
+```
+
+Tests use `TEST_DATABASE_URL` (a separate DB) so they don't touch development data.
+
+---
+
+## Run with Docker
+
+```bash
+docker-compose up --build
+```
+
+| Service | URL |
+|---------|-----|
+| App (nginx + React) | http://localhost:3000 |
+| API (Express) | http://localhost:5000 |
+| PostgreSQL | localhost:5432 |
+
+The schema is auto-applied on first container start via `docker-entrypoint-initdb.d`. To seed demo data:
+
+```bash
+docker-compose exec server node db/seed.js
+```
+
+---
+
+## API summary
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | /api/auth/register | - | Register (name, email, password) |
+| POST | /api/auth/login | - | Login, returns JWT |
+| GET | /api/readings?page=1&limit=20 | JWT | Paginated list (user's own only) |
+| POST | /api/readings | JWT | Create reading |
+| GET | /api/readings/:id | JWT | Get one |
+| PUT | /api/readings/:id | JWT | Update |
+| DELETE | /api/readings/:id | JWT | Delete |
+| GET | /api/reports?date=YYYY-MM-DD | JWT | Daily, month-to-date, monthly stats |
+
+---
+
+## Notes
+
+### Assumptions
+
+- Dates are stored and compared in UTC to avoid timezone bugs. The frontend uses `Date.UTC` to build today's ISO string when populating the default date.
+- "Month-to-date" means from the 1st of the same calendar month as the selected date, up to and including the selected date.
+- "Monthly" means the full previous calendar month. January's previous month is December of the prior year.
+- Readings are limited to 4 per day (one per slot). The uniqueness constraint is enforced at both the app layer and the DB (`UNIQUE(user_id, reading_date, slot)`).
+- The edit operation excludes the row being edited from the max-4-per-day and duplicate-slot checks, so a user can edit a reading's value or date without being blocked by their own existing entry.
+- Postgres error `23505` (unique violation) is mapped to the same user-facing duplicate-slot message as the app-level check, acting as a safety net for concurrent inserts.
+- The seed script is idempotent: running it again upserts the demo user and re-fills readings.
+
+### What I'd improve with more time
+
+- Refresh-token flow so JWTs don't expire mid-session without warning.
+- Chart/graph view of glucose trends over time (a sparkline per day).
+- Export to CSV or PDF for sharing with a doctor.
+- Input debouncing and optimistic UI updates on the readings page.
+- End-to-end tests with Playwright covering the full auth + CRUD flow.
+- Rate limiting on auth endpoints to prevent brute-force attacks.
+- A proper migration tool (e.g. node-pg-migrate) instead of a bare schema.sql.
